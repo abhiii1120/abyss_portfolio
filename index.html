@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABYSS — Corps Record</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#08090D; --night-2:#0F1218; --panel:#14171F;
+    --ember:#FF4B2B; --ember-soft:#FF8552;
+    --mist:#9CE3E6; --mist-deep:#2E5458;
+    --gold:#D4AF37; --paper:#EFE7D6; --ink:#F3F1EA; --dim:#7A8296;
+    --line:rgba(255,255,255,0.08);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{ background:var(--night); }
+  body{ font-family:'Zen Kaku Gothic New', sans-serif; background:var(--night); color:var(--ink); position:relative; overflow-x:hidden; cursor:none; }
+  @media (hover:none), (pointer:coarse){ body{ cursor:auto; } #cursor,#cursor-ring,#pet{ display:none; } }
+  .brush{ font-family:'Yuji Syuku', serif; }
+  .display{ font-family:'Anton', sans-serif; text-transform:uppercase; }
+  a, button{ font-family:inherit; color:inherit; }
+  ::selection{ background:var(--ember); color:#08090D; }
+
+  #grain{
+    position:fixed; inset:-50%; width:200%; height:200%; pointer-events:none; z-index:998; opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain-shift 1s steps(4) infinite; mix-blend-mode:overlay;
+  }
+  @keyframes grain-shift{ 0%{transform:translate(0,0);} 25%{transform:translate(-3%,2%);} 50%{transform:translate(2%,-3%);} 75%{transform:translate(-2%,-2%);} 100%{transform:translate(0,0);} }
+  .vignette{ position:fixed; inset:0; pointer-events:none; z-index:997; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%); }
+
+  #cursor{ position:fixed; top:0; left:0; width:8px; height:8px; border-radius:50%; background:var(--ember); pointer-events:none; z-index:1000; transform:translate(-50%,-50%); }
+  #cursor-ring{ position:fixed; top:0; left:0; width:34px; height:34px; border-radius:50%; border:1px solid rgba(156,227,230,0.5); pointer-events:none; z-index:1000; transform:translate(-50%,-50%); }
+
+  /* ---------- trailing pet: CSS/SVG dog, not emoji ---------- */
+  #pet{ position:fixed; top:0; left:0; width:58px; height:50px; pointer-events:none; z-index:500; transform:translate(-50%,-100%); filter:drop-shadow(0 8px 6px rgba(0,0,0,0.4)); }
+  #pet .pet-shadow{ position:absolute; bottom:-2px; left:50%; transform:translateX(-50%); width:22px; height:6px; border-radius:50%; background:rgba(0,0,0,0.35); filter:blur(2px); }
+  #petSvg{ width:100%; height:100%; overflow:visible; }
+
+  /* ---------- ambient particles ---------- */
+  #particles{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+  .ember-dot{ position:absolute; width:4px; height:4px; border-radius:50%; background:var(--ember-soft); opacity:0; box-shadow:0 0 6px var(--ember); }
+  .petal{ position:absolute; width:11px; height:11px; background:linear-gradient(135deg,#FFC2D1,#FF8FA8); border-radius:0 60% 0 60%; opacity:0; }
+
+  /* ---------- hero backdrop: moon + clouds ---------- */
+  .moon{ position:absolute; top:70px; right:9vw; width:86px; height:86px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #FDF6E3, #EAE0C0 60%, #C9BE95 100%);
+    box-shadow:0 0 70px rgba(253,246,227,0.22); opacity:.85; z-index:0; }
+  .cloud{ position:absolute; height:26px; border-radius:50px; background:rgba(255,255,255,0.03); filter:blur(1px); z-index:0; }
+  .cloud.c1{ width:220px; top:130px; right:2vw; }
+  .cloud.c2{ width:160px; top:200px; right:16vw; }
+
+  #preloader{ position:fixed; inset:0; background:var(--night); z-index:2000; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+  #preloader .mark{ font-size:4rem; color:var(--ember); }
+  #preloader .pl-label{ margin-top:14px; font-size:.68rem; letter-spacing:4px; color:var(--dim); }
+  #preloader .pl-bar{ margin-top:22px; width:160px; height:1px; background:var(--line); position:relative; overflow:hidden; }
+  #preloader .pl-fill{ position:absolute; left:0; top:0; height:100%; width:0%; background:var(--ember); }
+
+  section, header, footer{ position:relative; z-index:1; }
+  .rule{ height:1px; background:var(--line); width:100%; }
+
+  /* asanoha (hemp-leaf) traditional pattern divider */
+  .asanoha-strip{
+    height:26px; background-color:var(--night-2);
+    background-image:
+      repeating-linear-gradient(60deg, transparent 0 9px, rgba(255,255,255,0.07) 9px 10px),
+      repeating-linear-gradient(-60deg, transparent 0 9px, rgba(255,255,255,0.07) 9px 10px),
+      repeating-linear-gradient(0deg, transparent 0 9px, rgba(255,255,255,0.05) 9px 10px);
+    opacity:.9;
+  }
+  .checker-strip{
+    height:14px;
+    background-image:
+      linear-gradient(45deg, var(--night-2) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--night-2) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--night-2) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--night-2) 75%);
+    background-size:14px 14px; background-position:0 0, 0 7px, 7px -7px, -7px 0px;
+    background-color:var(--ember); opacity:.9;
+  }
+
+  header.hero{ min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:120px 6vw 60px; position:relative; }
+  .hero-eyebrow{ font-size:.7rem; letter-spacing:4px; color:var(--dim); display:flex; justify-content:space-between; max-width:1100px; }
+  .hero-title{ margin-top:34px; display:flex; flex-wrap:wrap; font-size:clamp(4.2rem, 15vw, 11rem); line-height:.85; color:var(--ink); overflow:hidden; }
+  .hero-title .ch{ display:inline-block; transform:translateY(115%); }
+  .hero-title .accent{ color:var(--ember); }
+  .hero-sub{ margin-top:26px; display:flex; align-items:center; gap:18px; max-width:640px; flex-wrap:wrap; }
+  .hero-sub .k{ font-size:1.4rem; color:var(--mist); }
+  .hero-sub p{ font-size:.9rem; color:var(--dim); line-height:1.7; opacity:0; }
+  .hero-tags{ margin-top:26px; display:flex; gap:10px; flex-wrap:wrap; }
+  .htag{ font-size:.7rem; letter-spacing:1.5px; color:var(--mist); border:1px solid rgba(156,227,230,0.35); background:rgba(156,227,230,0.05); padding:7px 13px; opacity:0; }
+  .scroll-cue{ position:absolute; bottom:44px; left:6vw; display:flex; align-items:center; gap:12px; font-size:.65rem; letter-spacing:3px; color:var(--dim); }
+  .scroll-cue .stem{ width:1px; height:36px; background:var(--line); position:relative; overflow:hidden; }
+  .scroll-cue .stem::after{ content:""; position:absolute; top:-100%; left:0; width:100%; height:100%; background:var(--ember); animation:cue-drop 1.8s ease-in-out infinite; }
+  @keyframes cue-drop{ 0%{top:-100%;} 60%{top:100%;} 100%{top:100%;} }
+
+  .marquee-strip{ border-top:1px solid var(--line); border-bottom:1px solid var(--line); overflow:hidden; padding:16px 0; background:var(--night-2); }
+  .marquee-track{ display:flex; gap:40px; white-space:nowrap; width:max-content; }
+  .marquee-track span{ font-size:.95rem; letter-spacing:2px; color:var(--dim); display:flex; align-items:center; gap:40px; }
+  .marquee-track span em{ color:var(--ember-soft); font-style:normal; }
+
+  .sec-num{ font-family:'Anton'; font-size:.75rem; color:var(--dim); letter-spacing:2px; }
+  section{ padding:110px 6vw; max-width:1400px; margin:0 auto; }
+
+  /* ---------- spotlight ---------- */
+  .spotlight-edit{ display:grid; grid-template-columns:.9fr 1.4fr; gap:60px; align-items:center; }
+  .sp-left .big-index{ font-family:'Anton'; font-size:clamp(4rem,10vw,7rem); color:var(--panel); line-height:1; -webkit-text-stroke:1px var(--line); }
+  .sp-left .cap{ margin-top:14px; font-size:.7rem; letter-spacing:3px; color:var(--dim); }
+  .sp-right{ display:flex; align-items:flex-start; gap:34px; flex-wrap:wrap; }
+  .mist-orb{ width:150px; height:150px; border-radius:50%; flex-shrink:0; position:relative; overflow:hidden; background:conic-gradient(from 210deg, #EAF6F5, var(--mist) 30%, var(--mist-deep) 65%, #EAF6F5 100%); display:flex; align-items:center; justify-content:center; font-size:3rem; box-shadow:0 0 50px rgba(156,227,230,0.25); }
+  .mist-orb .mist-photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+  .sp-name{ font-size:clamp(2.4rem,6vw,4.2rem); line-height:1; }
+  .sp-role{ font-size:.72rem; letter-spacing:3px; color:var(--mist); margin-top:10px; }
+  .sp-text{ margin-top:16px; color:var(--dim); font-size:.92rem; max-width:460px; line-height:1.75; }
+  .nichirin{ margin-top:26px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .nichirin-label{ font-size:.65rem; letter-spacing:2px; color:var(--dim); }
+  .nichirin-blade{ width:130px; height:9px; border-radius:5px; background:linear-gradient(90deg,#9CE3E6,#6FD1D6,#DFF7F4,#9CE3E6); background-size:250% 100%; animation:blade-shift 4s linear infinite; box-shadow:0 0 14px rgba(156,227,230,.55); }
+  @keyframes blade-shift{ 0%{ background-position:0% 50%; } 100%{ background-position:250% 50%; } }
+  .nichirin-note{ font-size:.72rem; color:var(--dim); flex-basis:100%; }
+
+  /* ---------- Training Record: ring meters ---------- */
+  .ring-grid{ margin-top:50px; display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:10px; }
+  .ring-card{ display:flex; flex-direction:column; align-items:center; padding:36px 14px; border-left:1px solid var(--line); }
+  .ring-card:first-child{ border-left:none; }
+  .ring-wrap{ position:relative; width:150px; height:150px; }
+  .ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-track{ fill:none; stroke:var(--night-2); stroke-width:6; }
+  .ring-prog{ fill:none; stroke-width:6; stroke-linecap:round; }
+  .ring-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring-center .ricon{ font-size:1.4rem; }
+  .ring-center .rnum{ font-family:'Anton'; font-size:1.7rem; margin-top:2px; }
+  .ring-label{ margin-top:18px; font-size:.75rem; letter-spacing:2px; color:var(--dim); }
+
+  /* ---------- Breathing Styles: radial technique wheel ---------- */
+  .wheel-section{ text-align:center; }
+  .wheel-outer{ position:relative; width:520px; height:520px; margin:60px auto 0; }
+  .wheel-ring-deco{ position:absolute; inset:0; border-radius:50%; border:1px dashed rgba(255,255,255,0.08); animation:spin-slow 60s linear infinite; }
+  .wheel-ring-deco.r2{ inset:40px; border-color:rgba(156,227,230,0.1); animation-duration:46s; animation-direction:reverse; }
+  @keyframes spin-slow{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+  .wheel-lines{ position:absolute; inset:0; width:100%; height:100%; }
+  .wheel-lines line{ stroke:rgba(255,255,255,0.14); stroke-width:1; }
+  .wheel-hub{
+    position:absolute; top:50%; left:50%; width:130px; height:130px; margin:-65px 0 0 -65px;
+    border-radius:50%; background:var(--panel); border:1px solid rgba(156,227,230,0.3);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    box-shadow:0 0 40px rgba(156,227,230,0.15);
+  }
+  .wheel-hub .hk{ font-size:1.8rem; color:var(--mist); }
+  .wheel-hub .hl{ margin-top:4px; font-size:.6rem; letter-spacing:2px; color:var(--dim); }
+  .wheel-node{
+    position:absolute; top:50%; left:50%; width:120px; margin:-60px 0 0 -60px;
+    transform:rotate(var(--angle)) translate(190px) rotate(calc(-1 * var(--angle)));
+    text-align:center; opacity:0;
+  }
+  .wheel-node .wicon{ font-size:1.9rem; }
+  .wheel-node h4{ margin-top:8px; font-size:.72rem; letter-spacing:1px; color:var(--ink); }
+  .wheel-node .wform{ margin-top:2px; font-size:.6rem; letter-spacing:1px; color:var(--accent); }
+  .wheel-node p{ margin-top:6px; font-size:.66rem; color:var(--dim); line-height:1.5; }
+  .wheel-fallback{ display:none; margin-top:50px; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:20px; text-align:left; }
+  .wheel-fallback .wf-card{ background:var(--panel); border:1px solid var(--line); padding:20px; }
+  .wheel-fallback .wf-card .wicon{ font-size:1.8rem; }
+  .wheel-fallback h4{ margin-top:10px; font-size:.78rem; letter-spacing:1px; }
+  .wheel-fallback .wform{ margin-top:3px; font-size:.65rem; color:var(--accent); letter-spacing:1px; }
+  .wheel-fallback p{ margin-top:8px; font-size:.75rem; color:var(--dim); line-height:1.6; }
+  @media (max-width:900px){
+    .wheel-outer{ display:none; }
+    .wheel-fallback{ display:grid; }
+  }
+
+  /* ---------- Missions ---------- */
+  .mission-row{ display:flex; align-items:center; gap:22px; padding:22px 0; border-top:1px solid var(--line); position:relative; transition:padding-left .35s ease; }
+  .mission-row:last-child{ border-bottom:1px solid var(--line); }
+  .mission-row .midx{ font-family:'Anton'; font-size:.8rem; color:var(--dim); width:26px; }
+  .mission-row .micon{ font-size:1.3rem; width:36px; }
+  .mission-row .mname{ flex:1; font-size:1.1rem; letter-spacing:1px; position:relative; }
+  .mission-row .mname::after{ content:""; position:absolute; left:0; bottom:-4px; height:1px; width:0%; background:var(--ember); transition:width .35s ease; }
+  .mission-row:hover .mname::after{ width:100%; }
+  .mission-row:hover{ padding-left:14px; }
+  .mission-row .mstars{ color:var(--gold); font-size:.85rem; letter-spacing:2px; }
+  .mission-row .mstatus{ font-size:.68rem; letter-spacing:2px; color:var(--mist); width:90px; text-align:right; }
+
+  /* ---------- Memory Scroll: click-through card stack ---------- */
+  .gallery-stack{ text-align:center; }
+  .stack-wrap{ position:relative; width:min(82vw,340px); height:250px; margin:60px auto 0; perspective:900px; }
+  .stack-card{
+    position:absolute; inset:0; background:var(--paper); padding:10px; cursor:pointer;
+    box-shadow:0 20px 40px rgba(0,0,0,0.5);
+    transition:box-shadow .35s ease;
+  }
+  .stack-card.is-front:hover{ box-shadow:0 34px 64px rgba(0,0,0,0.65); }
+  .stack-card .sframe{
+    height:calc(100% - 26px); position:relative; overflow:hidden;
+    background:repeating-linear-gradient(45deg, #DCD2B8, #DCD2B8 10px, #D3C7A6 10px, #D3C7A6 20px);
+    border:1.5px dashed rgba(42,36,25,0.35);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .stack-card .sframe::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(115deg, transparent 42%, rgba(255,255,255,0.55) 50%, transparent 58%);
+    transform:translateX(-140%); transition:transform .7s ease; pointer-events:none;
+  }
+  .stack-card.is-front:hover .sframe::after{ transform:translateX(140%); }
+  .stack-card .scap{ transition:opacity .3s ease, letter-spacing .3s ease; }
+  .stack-card.is-front:hover .scap{ opacity:.65; letter-spacing:2.5px; }
+  .stack-card .sphoto, .stack-popup .sphoto{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .stack-card .plus{ font-size:1.8rem; color:rgba(42,36,25,0.45); font-weight:300; }
+  .stack-card .scap{ text-align:center; margin-top:8px; font-size:.65rem; letter-spacing:1.5px; color:rgba(42,36,25,0.55); }
+  .stack-hint{ margin-top:26px; font-size:.72rem; letter-spacing:2px; color:var(--dim); }
+
+  .stack-overlay{
+    position:fixed; inset:0; z-index:1500; background:rgba(4,5,8,0.82);
+    display:none; align-items:center; justify-content:center; opacity:0;
+    backdrop-filter:blur(4px);
+  }
+  .stack-popup{
+    width:min(80vw,380px); background:var(--paper); color:#2A2419; padding:20px 20px 26px;
+    box-shadow:0 30px 70px rgba(0,0,0,0.6); transform:scale(.75); cursor:pointer;
+  }
+  .stack-popup .pframe{
+    aspect-ratio:4/3; position:relative; overflow:hidden;
+    background:repeating-linear-gradient(45deg, #DCD2B8, #DCD2B8 10px, #D3C7A6 10px, #D3C7A6 20px);
+    border:1.5px dashed rgba(42,36,25,0.35);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .stack-popup .plus{ font-size:2.4rem; color:rgba(42,36,25,0.4); }
+  .stack-popup .pcap{ text-align:center; margin-top:14px; font-size:.8rem; letter-spacing:2px; }
+  .stack-popup .phint{ text-align:center; margin-top:8px; font-size:.65rem; letter-spacing:1.5px; color:rgba(42,36,25,0.55); }
+
+  footer#outro{ padding:140px 6vw 90px; text-align:center; }
+  footer .outro-title{ font-size:clamp(2.6rem,9vw,6rem); line-height:.95; }
+  .magnetic-btn{ margin:50px auto 0; width:150px; height:150px; border-radius:50%; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:.72rem; letter-spacing:2px; color:var(--ink); position:relative; cursor:pointer; }
+  .magnetic-btn span{ position:relative; z-index:1; }
+  footer .fine{ margin-top:60px; font-size:.7rem; color:var(--dim); letter-spacing:2px; }
+
+  @media (prefers-reduced-motion: reduce){ #grain{ animation:none; } .wheel-ring-deco{ animation:none; } }
+
+  @media (max-width:700px){
+    .spotlight-edit{ grid-template-columns:1fr; gap:30px; }
+    .ring-card{ border-left:none; border-top:1px solid var(--line); }
+    .ring-card:first-child{ border-top:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+<div id="grain"></div>
+<div class="vignette"></div>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<div id="pet">
+  <div class="pet-shadow"></div>
+  <svg id="petSvg" viewBox="0 0 100 80">
+    <g id="petBody" style="transform-origin:50px 46px;">
+      <!-- tail feathers -->
+      <g id="petTail" style="transform-origin:22px 46px;">
+        <path d="M24,44 L8,38 L14,46 L8,54 L24,48 Z" fill="#EDE6D0"/>
+      </g>
+      <!-- back wing -->
+      <path id="petWingBack" d="M46,40 C30,34 22,46 32,56 C40,58 48,50 46,40 Z" fill="#DCD2B0" style="transform-origin:44px 44px;"/>
+      <!-- body -->
+      <ellipse cx="54" cy="46" rx="26" ry="23" fill="#F7F1DE"/>
+      <ellipse cx="54" cy="56" rx="17" ry="11" fill="#FFFBF0"/>
+      <!-- front wing -->
+      <path id="petWingFront" d="M50,42 C36,34 26,48 38,58 C46,60 54,50 50,42 Z" fill="#EDE2C0" style="transform-origin:46px 46px;"/>
+      <!-- head blush -->
+      <circle cx="42" cy="46" r="5.5" fill="#F7A9B8" opacity=".8"/>
+      <circle cx="68" cy="46" r="5.5" fill="#F7A9B8" opacity=".8"/>
+      <!-- eyes -->
+      <circle cx="45" cy="38" r="4.2" fill="#241C14"/>
+      <circle cx="46.4" cy="36.6" r="1.2" fill="#fff"/>
+      <circle cx="63" cy="38" r="4.2" fill="#241C14"/>
+      <circle cx="64.4" cy="36.6" r="1.2" fill="#fff"/>
+      <!-- beak -->
+      <path d="M52,44 L56,44 L54,49 Z" fill="#F2A93B"/>
+      <!-- top feather tuft -->
+      <path d="M50,24 C51,18 55,17 54,24 C58,19 61,21 57,26 Z" fill="#F7F1DE"/>
+      <!-- feet -->
+      <path id="petFeet" d="M48,68 L46,74 M60,68 L62,74 M48,68 L44,72 M60,68 L64,72" stroke="#F2A93B" stroke-width="2" stroke-linecap="round" style="transform-origin:54px 68px;"/>
+    </g>
+  </svg>
+</div>
+
+<div id="preloader">
+  <div class="mark brush">霧</div>
+  <div class="pl-label">LOADING CORPS RECORD</div>
+  <div class="pl-bar"><div class="pl-fill"></div></div>
+</div>
+
+<header class="hero" id="hero">
+  <div class="moon"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="hero-eyebrow">
+    <span>FILE NO. 004</span>
+    <span>CORPS RECORD</span>
+    <span>AGE 13</span>
+  </div>
+  <h1 class="hero-title display" id="heroTitle"></h1>
+  <div class="hero-sub">
+    <span class="k brush">霧の呼吸</span>
+    <p>Mist Breathing, Apprentice Rank. Riverside Academy Division — foodie, social butterfly, and always up for a game.</p>
+  </div>
+  <div class="hero-tags">
+    <span class="htag">🍜 Foodie</span>
+    <span class="htag">🗣️ Social Butterfly</span>
+    <span class="htag">語 Learning Japanese</span>
+    <span class="htag">🕹️ Brawl Stars Fan</span>
+  </div>
+  <div class="scroll-cue"><div class="stem"></div><span>SCROLL</span></div>
+</header>
+
+<div class="checker-strip"></div>
+
+<div class="marquee-strip">
+  <div class="marquee-track" id="marquee">
+    <span>GAMER <em>·</em> SWIMMER <em>·</em> FOODIE <em>·</em> SOCIAL BUTTERFLY <em>·</em> LEARNING JAPANESE <em>·</em> FAVORITE HASHIRA: TOKITO <em>·</em> AGE 13 <em>·</em></span>
+    <span>GAMER <em>·</em> SWIMMER <em>·</em> FOODIE <em>·</em> SOCIAL BUTTERFLY <em>·</em> LEARNING JAPANESE <em>·</em> FAVORITE HASHIRA: TOKITO <em>·</em> AGE 13 <em>·</em></span>
+  </div>
+</div>
+
+<section class="spotlight-edit" id="spotlight">
+  <div class="sp-left">
+    <div class="big-index">01</div>
+    <div class="cap">FAVORITE HASHIRA</div>
+  </div>
+  <div class="sp-right">
+    <div class="mist-orb">
+      <img class="mist-photo" src="https://res.cloudinary.com/zld78yto/image/upload/v1788092622/Screenshot_20260821_150858_Discord_p4voqd.webp" alt="Tokito" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'">
+      <span class="mist-fallback">🌫️</span>
+    </div>
+    <div>
+      <div class="sp-name brush">Tokito</div>
+      <div class="sp-role">MIST HASHIRA</div>
+      <p class="sp-text">Youngest of the Hashira — calm, quick, and always three steps ahead. Abyss's pick for "most likely to win without anyone noticing him move." A tribute in spirit, not the official artwork.</p>
+      <div class="nichirin">
+        <span class="nichirin-label">NICHIRIN COLOR</span>
+        <div class="nichirin-blade"></div>
+        <span class="nichirin-note">Every blade takes on the color of its wielder's breathing style — his runs mist blue.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="asanoha-strip"></div>
+
+<section id="record">
+  <div class="sec-num">02 / TRAINING RECORD</div>
+  <div class="ring-grid">
+    <div class="ring-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 150 150"><circle class="ring-track" cx="75" cy="75" r="66"></circle><circle class="ring-prog" cx="75" cy="75" r="66" stroke="var(--ember)" data-val="82"></circle></svg>
+        <div class="ring-center"><span class="ricon">🔥</span><span class="rnum" data-count="82">0</span></div>
+      </div>
+      <div class="ring-label">FOCUS</div>
+    </div>
+    <div class="ring-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 150 150"><circle class="ring-track" cx="75" cy="75" r="66"></circle><circle class="ring-prog" cx="75" cy="75" r="66" stroke="var(--mist)" data-val="95"></circle></svg>
+        <div class="ring-center"><span class="ricon">🌫️</span><span class="rnum" data-count="95">0</span></div>
+      </div>
+      <div class="ring-label">KINDNESS</div>
+    </div>
+    <div class="ring-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 150 150"><circle class="ring-track" cx="75" cy="75" r="66"></circle><circle class="ring-prog" cx="75" cy="75" r="66" stroke="var(--gold)" data-val="75"></circle></svg>
+        <div class="ring-center"><span class="ricon">⚔️</span><span class="rnum" data-count="75">0</span></div>
+      </div>
+      <div class="ring-label">COURAGE</div>
+    </div>
+    <div class="ring-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 150 150"><circle class="ring-track" cx="75" cy="75" r="66"></circle><circle class="ring-prog" cx="75" cy="75" r="66" stroke="var(--ember-soft)" data-val="88"></circle></svg>
+        <div class="ring-center"><span class="ricon">🤝</span><span class="rnum" data-count="88">0</span></div>
+      </div>
+      <div class="ring-label">TEAMWORK</div>
+    </div>
+  </div>
+</section>
+
+<section class="wheel-section" id="hobbies">
+  <div class="sec-num">03 / BREATHING STYLES</div>
+  <div class="wheel-outer" id="wheelOuter">
+    <div class="wheel-ring-deco"></div>
+    <div class="wheel-ring-deco r2"></div>
+    <svg class="wheel-lines" id="wheelLines" viewBox="0 0 520 520"></svg>
+    <div class="wheel-hub"><span class="hk brush">霧</span><span class="hl">MIST CORE</span></div>
+
+    <div class="wheel-node" style="--angle:-90deg; --accent:var(--ember)">
+      <div class="wicon">🎮</div><h4>GAME BREATHING</h4><div class="wform">Form 01 · Respawn</div><p>Gaming is basically a full-time job.</p>
+    </div>
+    <div class="wheel-node" style="--angle:-38.57deg; --accent:var(--mist)">
+      <div class="wicon">🏊</div><h4>WAVE BREATHING</h4><div class="wform">Form 02 · Splash</div><p>Front crawl and cannonballs.</p>
+    </div>
+    <div class="wheel-node" style="--angle:12.86deg; --accent:var(--ember-soft)">
+      <div class="wicon">⚡</div><h4>STORM BREATHING</h4><div class="wform">Form 03 · Sprint</div><p>Any sport, any court, any time.</p>
+    </div>
+    <div class="wheel-node" style="--angle:64.29deg; --accent:var(--gold)">
+      <div class="wicon">😴</div><h4>REST BREATHING</h4><div class="wform">Form 04 · Nap</div><p>Professional-level sleeper.</p>
+    </div>
+    <div class="wheel-node" style="--angle:115.71deg; --accent:var(--ember)">
+      <div class="wicon">🍜</div><h4>FEAST BREATHING</h4><div class="wform">Form 05 · Second Helping</div><p>Certified foodie, big appetite.</p>
+    </div>
+    <div class="wheel-node" style="--angle:167.14deg; --accent:var(--mist)">
+      <div class="wicon">🗣️</div><h4>BOND BREATHING</h4><div class="wform">Form 06 · Hangout</div><p>Loves people, has friends everywhere.</p>
+    </div>
+    <div class="wheel-node" style="--angle:218.57deg; --accent:var(--gold)">
+      <div class="wicon">語</div><h4>KANJI BREATHING</h4><div class="wform">Form 07 · New Word</div><p>Learning Japanese, one word at a time.</p>
+    </div>
+  </div>
+
+  <div class="wheel-fallback">
+    <div class="wf-card" style="--accent:var(--ember)"><div class="wicon">🎮</div><h4>GAME BREATHING</h4><div class="wform">Form 01 · Respawn</div><p>Gaming is basically a full-time job.</p></div>
+    <div class="wf-card" style="--accent:var(--mist)"><div class="wicon">🏊</div><h4>WAVE BREATHING</h4><div class="wform">Form 02 · Splash</div><p>Front crawl and cannonballs.</p></div>
+    <div class="wf-card" style="--accent:var(--ember-soft)"><div class="wicon">⚡</div><h4>STORM BREATHING</h4><div class="wform">Form 03 · Sprint</div><p>Any sport, any court, any time.</p></div>
+    <div class="wf-card" style="--accent:var(--gold)"><div class="wicon">😴</div><h4>REST BREATHING</h4><div class="wform">Form 04 · Nap</div><p>Professional-level sleeper.</p></div>
+    <div class="wf-card" style="--accent:var(--ember)"><div class="wicon">🍜</div><h4>FEAST BREATHING</h4><div class="wform">Form 05 · Second Helping</div><p>Certified foodie, big appetite.</p></div>
+    <div class="wf-card" style="--accent:var(--mist)"><div class="wicon">🗣️</div><h4>BOND BREATHING</h4><div class="wform">Form 06 · Hangout</div><p>Loves people, has friends everywhere.</p></div>
+    <div class="wf-card" style="--accent:var(--gold)"><div class="wicon">語</div><h4>KANJI BREATHING</h4><div class="wform">Form 07 · New Word</div><p>Learning Japanese, one word at a time.</p></div>
+  </div>
+</section>
+
+<section id="missions">
+  <div class="sec-num">04 / MISSIONS CLEARED</div>
+  <div class="mission-list" style="margin-top:40px;">
+    <div class="mission-row"><span class="midx">01</span><span class="micon">⚽</span><span class="mname">SOCCER</span><span class="mstars">★★★☆☆</span><span class="mstatus">SOMETIMES</span></div>
+    <div class="mission-row"><span class="midx">02</span><span class="micon">🏀</span><span class="mname">BASKETBALL</span><span class="mstars">★★★★☆</span><span class="mstatus">CLEARED</span></div>
+    <div class="mission-row"><span class="midx">03</span><span class="micon">🏸</span><span class="mname">BADMINTON</span><span class="mstars">★★★★☆</span><span class="mstatus">CLEARED</span></div>
+    <div class="mission-row"><span class="midx">04</span><span class="micon">🏓</span><span class="mname">PING PONG</span><span class="mstars">★★★★☆</span><span class="mstatus">CLEARED</span></div>
+    <div class="mission-row"><span class="midx">05</span><span class="micon">🕹️</span><span class="mname">BRAWL STARS</span><span class="mstars">★★★★★</span><span class="mstatus">MAX LEVEL</span></div>
+  </div>
+</section>
+
+<section class="gallery-stack" id="gallery">
+  <div class="sec-num">05 / MEMORY SCROLL</div>
+  <div class="stack-wrap" id="stackWrap">
+    <div class="stack-card" data-idx="0"><div class="sframe"><img class="sphoto" src="https://res.cloudinary.com/zld78yto/image/upload/v1788092622/20260402_150041_bxdn1r.webp" alt="Memory 01" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><span class="plus">+</span></div><div class="scap">MEMORY 01</div></div>
+    <div class="stack-card" data-idx="1"><div class="sframe"><img class="sphoto" src="https://res.cloudinary.com/zld78yto/image/upload/v1788092622/46b8e174-03ee-40ae-a3cb-76ad2134aef0_fayshk.webp" alt="Memory 02" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><span class="plus">+</span></div><div class="scap">MEMORY 02</div></div>
+    <div class="stack-card" data-idx="2"><div class="sframe"><img class="sphoto" src="https://res.cloudinary.com/zld78yto/image/upload/v1788092622/ce3e812f-bcb6-4776-9dca-61e345e9caec_xd9bie.webp" alt="Memory 03" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><span class="plus">+</span></div><div class="scap">MEMORY 03</div></div>
+    <div class="stack-card" data-idx="3"><div class="sframe"><img class="sphoto" src="https://res.cloudinary.com/zld78yto/image/upload/v1788092622/ddbfcf75-ab42-49ce-82fa-6cb1653e22fa_mcd9bt.webp" alt="Memory 04" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><span class="plus">+</span></div><div class="scap">MEMORY 04</div></div>
+    <div class="stack-card" data-idx="4"><div class="sframe"><img class="sphoto" src="https://res.cloudinary.com/zld78yto/image/upload/v1788092622/c6288b74-d0cf-4387-b78a-4a872fcdaa4b_noqrjg.webp" alt="Memory 05" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><span class="plus">+</span></div><div class="scap">MEMORY 05</div></div>
+  </div>
+  <div class="stack-hint">TAP THE TOP CARD TO OPEN IT</div>
+</section>
+
+<div class="stack-overlay" id="stackOverlay">
+  <div class="stack-popup" id="stackPopup">
+    <div class="pframe"><img class="sphoto" id="popupImg" src="" alt="" onerror="this.style.display='none'"><span class="plus" id="popupPlus">+</span></div>
+    <div class="pcap" id="popupCap">MEMORY 01</div>
+    <div class="phint">TAP TO CONTINUE</div>
+  </div>
+</div>
+
+<div class="checker-strip"></div>
+
+<footer id="outro">
+  <div class="sec-num">06 / END OF FILE</div>
+  <div class="outro-title display">THANKS FOR<br>READING</div>
+  <div class="magnetic-btn" id="magBtn"><span>SAY HI</span></div>
+  <div class="fine">ABYSS · CORPS RECORD · RIVERSIDE ACADEMY</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lenis/1.1.13/lenis.min.js"></script>
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  /* ---------- Lenis smooth scroll, synced with ScrollTrigger ---------- */
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lenis = null;
+  if(typeof Lenis !== 'undefined' && !reduceMotion){
+    lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  /* ---------- split hero title into letters ---------- */
+  const titleEl = document.getElementById('heroTitle');
+  const word = 'ABYSS';
+  word.split('').forEach((ch, i) => {
+    const span = document.createElement('span');
+    span.className = 'ch' + (i === word.length - 1 ? ' accent' : '');
+    span.textContent = ch;
+    titleEl.appendChild(span);
+  });
+
+  /* ---------- ambient particles: embers + sakura petals ---------- */
+  const pwrap = document.getElementById('particles');
+  const emberCount = window.innerWidth < 600 ? 10 : 20;
+  for(let i=0;i<emberCount;i++){
+    const d = document.createElement('div');
+    d.className = 'ember-dot';
+    d.style.left = Math.random()*100 + 'vw';
+    d.style.bottom = (-10 - Math.random()*20) + 'px';
+    pwrap.appendChild(d);
+    gsap.to(d, {
+      y: -(window.innerHeight + 200), x: '+=' + (Math.random()*60 - 30), opacity: .8,
+      duration: 6 + Math.random()*8, delay: Math.random()*8, repeat:-1, ease:'none',
+      onRepeat: () => gsap.set(d, { opacity:0 })
+    });
+  }
+  const petalCount = window.innerWidth < 600 ? 8 : 14;
+  for(let i=0;i<petalCount;i++){
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.top = (-20 - Math.random()*40) + 'px';
+    pwrap.appendChild(p);
+    const dur = 10 + Math.random()*10;
+    gsap.to(p, { y: window.innerHeight + 60, opacity:.75, rotation: 360*(Math.random()>.5?1:-1), duration:dur, delay:Math.random()*10, repeat:-1, ease:'none', onRepeat:()=>gsap.set(p,{opacity:0}) });
+    gsap.to(p, { x:'+='+(Math.random()*80-40), duration:dur/3, delay:Math.random()*10, repeat:-1, yoyo:true, ease:'sine.inOut' });
+  }
+
+  /* ---------- ring meters: set circumference + dashoffset ---------- */
+  const RADIUS = 66;
+  const CIRC = 2 * Math.PI * RADIUS;
+  document.querySelectorAll('.ring-prog').forEach(circle => {
+    circle.style.strokeDasharray = CIRC;
+    circle.style.strokeDashoffset = CIRC;
+  });
+
+  /* ---------- radial wheel: draw connecting lines ---------- */
+  const wheelAngles = [-90,-38.57,12.86,64.29,115.71,167.14,218.57];
+  const WR = 190, WC = 260;
+  const linesSvg = document.getElementById('wheelLines');
+  const lineEls = wheelAngles.map(a => {
+    const rad = a * Math.PI/180;
+    const x2 = WC + WR*Math.cos(rad), y2 = WC + WR*Math.sin(rad);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', WC); line.setAttribute('y1', WC);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    linesSvg.appendChild(line);
+    return line;
+  });
+
+  /* ---------- custom cursor + trailing dog pet ---------- */
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  const pet = document.getElementById('pet');
+  const isFinePointer = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+  if(isFinePointer){
+    const qx = gsap.quickTo(cursor, 'x', { duration:.15, ease:'power3.out' });
+    const qy = gsap.quickTo(cursor, 'y', { duration:.15, ease:'power3.out' });
+    const rqx = gsap.quickTo(ring, 'x', { duration:.4, ease:'power3.out' });
+    const rqy = gsap.quickTo(ring, 'y', { duration:.4, ease:'power3.out' });
+    const pqx = gsap.quickTo(pet, 'x', { duration:1.15, ease:'power2.out' });
+    const pqy = gsap.quickTo(pet, 'y', { duration:1.15, ease:'power2.out' });
+    let lastX = window.innerWidth / 2;
+    let facing = 1;
+
+    window.addEventListener('mousemove', e => {
+      qx(e.clientX); qy(e.clientY);
+      rqx(e.clientX); rqy(e.clientY);
+      pqx(e.clientX); pqy(e.clientY + 20);
+      const dx = e.clientX - lastX;
+      if(Math.abs(dx) > 4){
+        const nf = dx < 0 ? -1 : 1;
+        if(nf !== facing){ facing = nf; gsap.to('#petSvg', { scaleX: facing, duration:.25, ease:'power2.out' }); }
+      }
+      lastX = e.clientX;
+    });
+
+    document.querySelectorAll('a, .magnetic-btn, .mission-row, .stack-card, .wheel-node').forEach(el => {
+      el.addEventListener('mouseenter', () => gsap.to(ring, { scale:1.8, duration:.3 }));
+      el.addEventListener('mouseleave', () => gsap.to(ring, { scale:1, duration:.3 }));
+    });
+
+    /* bird idle animation: flight bob, wing flap, tail flutter, head-tilt sway */
+    gsap.to('#pet', { y:'+=10', duration:.5, repeat:-1, yoyo:true, ease:'sine.inOut' });
+    gsap.to('#petBody', { rotation:-4, duration:.9, repeat:-1, yoyo:true, ease:'sine.inOut' });
+    gsap.to('#petWingFront', { rotation:-34, duration:.16, repeat:-1, yoyo:true, ease:'power1.inOut' });
+    gsap.to('#petWingBack', { rotation:22, duration:.16, repeat:-1, yoyo:true, ease:'power1.inOut', delay:.02 });
+    gsap.to('#petTail', { rotation:12, duration:.35, repeat:-1, yoyo:true, ease:'sine.inOut' });
+    gsap.to('#petFeet', { rotation:8, transformOrigin:'54px 68px', duration:.4, repeat:-1, yoyo:true, ease:'sine.inOut' });
+  }
+
+  /* ---------- preloader then hero reveal ---------- */
+  const master = gsap.timeline();
+  master.to('.pl-fill', { width:'100%', duration:1.1, ease:'power2.inOut' })
+    .to('#preloader .mark', { scale:1.3, opacity:0, duration:.5, ease:'power2.in' }, '-=.2')
+    .to('#preloader', { yPercent:-100, duration:.7, ease:'power4.inOut' }, '-=.3')
+    .set('#preloader', { display:'none' })
+    .fromTo('.hero-eyebrow span', { opacity:0, y:10 }, { opacity:1, y:0, duration:.5, stagger:.08 }, '-=.4')
+    .to('.hero-title .ch', { y:'0%', duration:.9, ease:'power4.out', stagger:.045 }, '-=.2')
+    .fromTo('.hero-sub .k', { opacity:0, y:12 }, { opacity:1, y:0, duration:.6 }, '-=.5')
+    .to('.hero-sub p', { opacity:1, duration:.6 }, '-=.4')
+    .to('.htag', { opacity:1, y:0, duration:.5, stagger:.07 }, '-=.3')
+    .fromTo('.scroll-cue', { opacity:0 }, { opacity:1, duration:.6 }, '-=.3');
+
+  gsap.to('#marquee', { xPercent:-50, duration:24, ease:'none', repeat:-1 });
+
+  /* ---------- spotlight reveal ---------- */
+  gsap.set('.mist-orb', { opacity:0, scale:.7 });
+  gsap.set('.sp-name, .sp-role, .sp-text, .nichirin', { opacity:0, y:20 });
+  gsap.set('.big-index, .cap', { opacity:0, y:20 });
+  ScrollTrigger.create({
+    trigger:'#spotlight', start:'top 75%',
+    onEnter:() => {
+      gsap.to('.big-index, .cap', { opacity:1, y:0, duration:.7, stagger:.1, ease:'power3.out' });
+      gsap.to('.mist-orb', { opacity:1, scale:1, duration:.8, ease:'back.out(1.6)' }, 0.1);
+      gsap.to('.sp-name, .sp-role, .sp-text', { opacity:1, y:0, duration:.7, stagger:.1, ease:'power3.out' }, 0.2);
+      gsap.to('.nichirin', { opacity:1, y:0, duration:.6, ease:'power3.out' }, 0.5);
+    }
+  });
+  gsap.to('.mist-orb', { boxShadow:'0 0 70px rgba(156,227,230,0.45)', repeat:-1, yoyo:true, duration:2.2, ease:'sine.inOut' });
+
+  /* ---------- ring meters animate on scroll ---------- */
+  document.querySelectorAll('.ring-card').forEach(card => {
+    const circle = card.querySelector('.ring-prog');
+    const num = card.querySelector('.rnum');
+    const target = parseInt(circle.dataset.val, 10);
+    ScrollTrigger.create({
+      trigger: card, start:'top 88%', once:true,
+      onEnter: () => {
+        const offset = CIRC * (1 - target / 100);
+        gsap.to(circle, { strokeDashoffset: offset, duration:1.3, ease:'power2.out' });
+        gsap.to({ val:0 }, { val: target, duration:1.3, ease:'power2.out', onUpdate: function(){ num.textContent = Math.round(this.targets()[0].val); } });
+      }
+    });
+  });
+
+  /* ---------- wheel reveal: lines draw in, nodes fade+pop ---------- */
+  ScrollTrigger.create({
+    trigger:'#hobbies', start:'top 70%', once:true,
+    onEnter: () => {
+      lineEls.forEach((line, i) => {
+        const len = line.getTotalLength ? line.getTotalLength() : 190;
+        line.style.strokeDasharray = len;
+        line.style.strokeDashoffset = len;
+        gsap.to(line, { strokeDashoffset:0, duration:.7, delay:i*.08, ease:'power2.out' });
+      });
+      gsap.to('.wheel-node', { opacity:1, duration:.6, delay: (i)=> 0.15 + i*0.08, stagger:0.08, ease:'back.out(1.5)' });
+      gsap.fromTo('.wheel-hub', { scale:.6, opacity:0 }, { scale:1, opacity:1, duration:.6, ease:'back.out(1.6)' });
+      gsap.utils.toArray('.wf-card').forEach((el,i)=>{
+        gsap.fromTo(el, {opacity:0,y:20},{opacity:1,y:0,duration:.5,delay:i*0.06,ease:'power2.out'});
+      });
+    }
+  });
+
+  /* ---------- mission rows stagger reveal ---------- */
+  gsap.utils.toArray('.mission-row').forEach((el,i) => {
+    gsap.fromTo(el, { opacity:0, x:-20 }, { opacity:1, x:0, duration:.5, ease:'power2.out', scrollTrigger:{ trigger: el, start:'top 92%' }, delay: i * 0.04 });
+  });
+
+  /* ---------- memory card stack: click to open, cycle, reset ---------- */
+  const stackWrap = document.getElementById('stackWrap');
+  const cardEls = Array.from(stackWrap.querySelectorAll('.stack-card'));
+  const overlay = document.getElementById('stackOverlay');
+  const popup = document.getElementById('stackPopup');
+  const popupCap = document.getElementById('popupCap');
+
+  const STACK_OFFSETS = [
+    {x:0,y:0,rot:0,scale:1,z:60},
+    {x:9,y:10,rot:-4,scale:.97,z:50},
+    {x:-11,y:20,rot:5,scale:.94,z:40},
+    {x:7,y:30,rot:-3,scale:.91,z:30},
+    {x:-7,y:40,rot:4,scale:.88,z:20},
+    {x:5,y:50,rot:-2,scale:.85,z:10},
+  ];
+  let order = cardEls.map((_,i) => i);
+  let cycleCount = 0;
+  let openIdx = null;
+
+  function layoutStack(animate){
+    order.forEach((cardIdx, pos) => {
+      const el = cardEls[cardIdx];
+      const o = STACK_OFFSETS[pos];
+      gsap.to(el, { x:o.x, y:o.y, rotation:o.rot, scale:o.scale, zIndex:o.z, duration: animate ? .55 : 0, ease:'power3.out' });
+      el.style.pointerEvents = pos === 0 ? 'auto' : 'none';
+      el.classList.toggle('is-front', pos === 0);
+    });
+  }
+  layoutStack(false);
+
+  /* hover: lift + 3D tilt toward cursor, front card only */
+  cardEls.forEach(el => {
+    const cardIdx = parseInt(el.dataset.idx, 10);
+    el.addEventListener('mouseenter', () => {
+      if(order[0] !== cardIdx) return;
+      gsap.to(el, { y:-14, scale:1.045, duration:.35, ease:'power3.out' });
+    });
+    el.addEventListener('mousemove', (e) => {
+      if(order[0] !== cardIdx) return;
+      const r = el.getBoundingClientRect();
+      const relX = (e.clientX - r.left) / r.width - 0.5;
+      const relY = (e.clientY - r.top) / r.height - 0.5;
+      gsap.to(el, { rotationY: relX * 16, rotationX: -relY * 16, transformPerspective: 800, duration:.4, ease:'power2.out' });
+    });
+    el.addEventListener('mouseleave', () => {
+      if(order[0] !== cardIdx) return;
+      gsap.to(el, { y:0, scale:1, rotationX:0, rotationY:0, duration:.45, ease:'power3.out' });
+    });
+  });
+
+  function openPopup(cardIdx){
+    openIdx = cardIdx;
+    popupCap.textContent = 'MEMORY ' + String(cardIdx+1).padStart(2,'0');
+    const cardImg = cardEls[cardIdx].querySelector('.sphoto');
+    const popupImg = document.getElementById('popupImg');
+    const popupPlus = document.getElementById('popupPlus');
+    if(cardImg && cardImg.getAttribute('src')){
+      popupImg.src = cardImg.getAttribute('src');
+      popupImg.style.display = '';
+      popupPlus.style.display = 'none';
+    } else {
+      popupImg.removeAttribute('src');
+      popupImg.style.display = 'none';
+      popupPlus.style.display = '';
+    }
+    overlay.style.display = 'flex';
+    gsap.fromTo(overlay, { opacity:0 }, { opacity:1, duration:.35, ease:'power2.out' });
+    gsap.fromTo(popup, { scale:.7, y:20 }, { scale:1, y:0, duration:.45, ease:'back.out(1.6)' });
+  }
+
+  function closeAndAdvance(){
+    if(openIdx === null) return;
+    gsap.to(popup, { scale:.7, y:20, duration:.3, ease:'power2.in' });
+    gsap.to(overlay, { opacity:0, duration:.3, ease:'power2.in', onComplete: () => {
+      overlay.style.display = 'none';
+      order.push(order.shift());
+      layoutStack(true);
+      cycleCount++;
+      openIdx = null;
+      if(cycleCount % order.length === 0){
+        gsap.to(cardEls, { scale:'+=0.06', duration:.16, yoyo:true, repeat:1, stagger:.04, ease:'sine.inOut' });
+      }
+    }});
+  }
+
+  cardEls.forEach(el => {
+    el.addEventListener('click', () => {
+      const cardIdx = parseInt(el.dataset.idx, 10);
+      if(order[0] === cardIdx) openPopup(cardIdx);
+    });
+  });
+  overlay.addEventListener('click', closeAndAdvance);
+
+  /* ---------- outro reveal ---------- */
+  gsap.fromTo('.outro-title', { opacity:0, y:30 }, { opacity:1, y:0, duration:.9, ease:'power3.out', scrollTrigger:{ trigger:'#outro', start:'top 80%' } });
+
+  /* ---------- magnetic button ---------- */
+  const btn = document.getElementById('magBtn');
+  if(isFinePointer){
+    btn.addEventListener('mousemove', e => {
+      const r = btn.getBoundingClientRect();
+      gsap.to(btn, { x:(e.clientX - r.left - r.width/2)*0.35, y:(e.clientY - r.top - r.height/2)*0.35, duration:.3, ease:'power2.out' });
+    });
+    btn.addEventListener('mouseleave', () => gsap.to(btn, { x:0, y:0, duration:.5, ease:'elastic.out(1,0.4)' }));
+  }
+
+  window.addEventListener('resize', () => ScrollTrigger.refresh());
+</script>
+</body>
+</html>
